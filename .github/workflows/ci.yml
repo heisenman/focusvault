@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: Core package (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SQLite headers
+        run: apt-get update && apt-get install -y libsqlite3-dev
+      - name: Test FocusVaultCore
+        run: swift test --package-path Packages/FocusVaultCore
+
+  ios:
+    name: iOS app (build + tests)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Test FocusVaultCore (macOS)
+        run: swift test --package-path Packages/FocusVaultCore
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          NAME=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in d if "iOS" in k), reverse=True)
+          for r in runtimes:
+              for dev in d[r]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["name"]); sys.exit(0)
+          sys.exit(1)')
+          echo "Using simulator: $NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build-for-testing \
+            -project FocusVault.xcodeproj -scheme FocusVault \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/xcodebuild-build.log
+
+      - name: Unit & integration tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project FocusVault.xcodeproj -scheme FocusVault \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath build/DerivedData \
+            -only-testing:FocusVaultTests \
+            -resultBundlePath build/UnitTests.xcresult
+
+      - name: UI tests
+        # UI tests are new and not yet proven stable on CI runners; failures are reported, not blocking.
+        continue-on-error: true
+        run: |
+          xcodebuild test-without-building \
+            -project FocusVault.xcodeproj -scheme FocusVault \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath build/DerivedData \
+            -only-testing:FocusVaultUITests \
+            -resultBundlePath build/UITests.xcresult
+
+      - name: Upload logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-results
+          path: |
+            build/*.log
+            build/*.xcresult
+          if-no-files-found: ignore

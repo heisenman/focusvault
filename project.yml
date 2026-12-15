@@ -1,0 +1,107 @@
+# XcodeGen project definition. Generate the Xcode project with:
+#   brew install xcodegen && xcodegen generate && open FocusVault.xcodeproj
+name: FocusVault
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  FocusVaultCore:
+    path: Packages/FocusVaultCore
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Concurrency issues surface as warnings in the app target; the core package is Swift 6 strict.
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""          # set your team in Xcode > Signing & Capabilities
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  FocusVault:
+    type: application
+    platform: iOS
+    sources:
+      - path: FocusVault
+    dependencies:
+      - package: FocusVaultCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.focusvault
+        TARGETED_DEVICE_FAMILY: "1"          # iPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: FocusVault/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: FocusVault/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: FocusVault
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: "FocusVault uses the camera to capture photos and documents you attach to pages and tasks. Photos stay on this iPhone."
+        NSFaceIDUsageDescription: "FocusVault uses Face ID to unlock the app when App Lock is turned on."
+        # Imported backups open in the app from Files / share sheet.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: FocusVault Backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.example.focusvault.backup]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.example.focusvault.backup
+            UTTypeDescription: FocusVault Backup
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [focusvaultbackup]
+
+  FocusVaultTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [FocusVaultTests]
+    dependencies:
+      - target: FocusVault
+      - package: FocusVaultCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.focusvault.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  FocusVaultUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FocusVaultUITests]
+    dependencies:
+      - target: FocusVault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.focusvault.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FocusVault
+
+schemes:
+  FocusVault:
+    build:
+      targets:
+        FocusVault: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - FocusVaultTests
+        - FocusVaultUITests
