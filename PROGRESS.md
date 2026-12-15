@@ -9,7 +9,7 @@ Last updated: 2026-12-14
 | `FocusVaultCore` package | ✅ **65/65 tests pass** on Linux (Swift 6.4) and macOS (GitHub Actions) |
 | iOS app target | ✅ **builds** on GitHub Actions (macos-latest, iOS Simulator), after the first round of compile fixes |
 | App integration tests (`FocusVaultTests`) | ✅ **11/11 pass** on the iOS Simulator (real on-disk SwiftData) |
-| UI tests (`FocusVaultUITests`) | ⚠️ 1/2 pass (Inbox capture). The matrix flow fails at its final "complete" step; a fix is pushed. Non-blocking in CI. |
+| UI tests (`FocusVaultUITests`) | ✅ **2/2 pass** on the iOS Simulator (create in quadrant → move via context menu → complete; Inbox capture). The matrix flow is slow (~6 min); its element lookups need tightening. |
 | On a physical iPhone | ❓ not yet run |
 
 ## Phases
@@ -73,6 +73,6 @@ Last updated: 2026-12-14
 - `TaskListView` loads all root tasks with `@Query` and filters in memory. That's fine for thousands of tasks; very large stores would want predicate-backed queries per list.
 
 ## Next executable step
-1. Confirm the UI test outcome in CI; fix if failing.
+1. Speed up the slow matrix UI test (element lookups).
 2. First on-device run; collect notes in `feedback/`.
 3. Start Phase 4 (knowledge base UI and block editor).
