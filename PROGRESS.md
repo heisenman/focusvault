@@ -6,10 +6,11 @@ Last updated: 2026-12-14
 
 | What | Status |
 |---|---|
-| `FocusVaultCore` package (Linux, Swift 6.4.3) | ✅ builds, **65/65 tests pass** (`scripts/test-core-linux.sh`) |
-| iOS app target | ⚠️ **Never compiled yet.** Written on Linux, where Xcode/iOS SDK can't run. The first macOS CI run, or `xcodegen generate` + build on a Mac, will surface compile errors to fix. |
-| App integration tests (`FocusVaultTests`) | ⚠️ written, not yet run |
-| UI tests (`FocusVaultUITests`) | ⚠️ written, not yet run; non-blocking in CI until proven stable |
+| `FocusVaultCore` package | ✅ **65/65 tests pass** on Linux (Swift 6.4) and macOS (GitHub Actions) |
+| iOS app target | ✅ **builds** on GitHub Actions (macos-latest, iOS Simulator), after the first round of compile fixes |
+| App integration tests (`FocusVaultTests`) | ✅ **11/11 pass** on the iOS Simulator (real on-disk SwiftData) |
+| UI tests (`FocusVaultUITests`) | ⚠️ 1/2 pass (Inbox capture). The matrix flow fails at its final "complete" step; a fix is pushed. Non-blocking in CI. |
+| On a physical iPhone | ❓ not yet run |
 
 ## Phases
 
@@ -65,13 +66,13 @@ Last updated: 2026-12-14
 - [ ] UI tests for pages, PDFs, linking, backup/restore
 
 ## Known defects / limitations
-- The iOS target hasn't been compiled. Expect a round of compile fixes on the first Mac/CI build.
+- Never run on a real iPhone yet; drag-and-drop, haptics, notifications and layout on small screens need hands-on checking.
 - The Knowledge tab shows a "not in this build yet" message, and Note/Page quick add is hidden until Phase 4.
 - Search results for pages and files only switch to the Knowledge tab (no page navigation yet).
 - Recurring tasks: future occurrences appear in the calendar only after the previous one is completed.
 - `TaskListView` loads all root tasks with `@Query` and filters in memory. That's fine for thousands of tasks; very large stores would want predicate-backed queries per list.
 
 ## Next executable step
-1. Push to GitHub and let CI build on macOS (or run `xcodegen generate` and build in Xcode).
-2. Fix compile errors and failing tests until CI is green.
+1. Confirm the UI test outcome in CI; fix if failing.
+2. First on-device run; collect notes in `feedback/`.
 3. Start Phase 4 (knowledge base UI and block editor).

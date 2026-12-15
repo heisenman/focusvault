@@ -32,9 +32,14 @@ final class MatrixFlowUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open Do First'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Plan quarterly goals"].waitForExistence(timeout: 3))
 
-        // Complete it via swipe.
-        app.cells.containing(.staticText, identifier: "Plan quarterly goals").firstMatch.swipeRight()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show 1 completed'")).firstMatch.waitForExistence(timeout: 3))
+        // Complete it from the row's context menu.
+        let listRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan quarterly goals'")).firstMatch
+        XCTAssertTrue(listRow.waitForExistence(timeout: 3))
+        listRow.press(forDuration: 1.0)
+        app.buttons["Complete"].tap()
+        // The task moves into the collapsed "Completed" section.
+        let completedHeader = app.buttons.matching(NSPredicate(format: "label CONTAINS 'completed tasks'")).firstMatch
+        XCTAssertTrue(completedHeader.waitForExistence(timeout: 5))
     }
 
     func testInboxCaptureFromQuickAdd() {
