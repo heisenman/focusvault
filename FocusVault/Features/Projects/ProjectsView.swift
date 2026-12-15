@@ -45,7 +45,7 @@ struct ProjectService {
 
 struct ProjectsView: View {
     @Environment(AppEnvironment.self) private var env
-    @Query(filter: #Predicate<Project> { $0.trashedAt == nil }, sort: \Project.sortKey) private var projects: [Project]
+    @Query(filter: ProjectPredicates.notTrashed, sort: \Project.sortKey) private var projects: [Project]
     @State private var showArchived = false
 
     var body: some View {
@@ -102,7 +102,7 @@ struct ProjectsView: View {
 
 private struct ProjectTrashSection: View {
     @Environment(AppEnvironment.self) private var env
-    @Query(filter: #Predicate<Project> { $0.trashedAt != nil }) private var trashed: [Project]
+    @Query(filter: ProjectPredicates.trashed) private var trashed: [Project]
     var body: some View {
         if !trashed.isEmpty {
             Section("Trash") {
@@ -282,7 +282,7 @@ private struct ProjectActivitySection: View {
 
     init(projectID: UUID) {
         self.projectID = projectID
-        var d = FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.projectID == projectID },
+        var d = FetchDescriptor<ActivityEvent>(predicate: MiscPredicates.activity(project: projectID),
                                                sortBy: [SortDescriptor(\.date, order: .reverse)])
         d.fetchLimit = 15
         _events = Query(d)

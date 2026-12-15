@@ -59,7 +59,7 @@ struct TaskListView: View {
     let filter: TaskFilter
     var title: String? = nil
 
-    @Query(filter: #Predicate<TaskItem> { $0.parent == nil }, sort: \TaskItem.sortKey) private var allTasks: [TaskItem]
+    @Query(filter: TaskPredicates.allRoots, sort: \TaskItem.sortKey) private var allTasks: [TaskItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query private var projects: [Project]
 

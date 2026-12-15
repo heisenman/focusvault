@@ -4,7 +4,7 @@ import FocusVaultCore
 
 struct TasksHomeView: View {
     @Environment(AppEnvironment.self) private var env
-    @Query(filter: #Predicate<TaskItem> { $0.parent == nil }) private var tasks: [TaskItem]
+    @Query(filter: TaskPredicates.allRoots) private var tasks: [TaskItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
 
     var body: some View {

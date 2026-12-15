@@ -6,7 +6,7 @@ import FocusVaultCore
 struct MatrixScreen: View {
     @Environment(AppEnvironment.self) private var env
     @State private var projectFilter: Project?
-    @Query(filter: #Predicate<Project> { $0.trashedAt == nil && $0.archivedAt == nil }, sort: \Project.sortKey)
+    @Query(filter: ProjectPredicates.active, sort: \Project.sortKey)
     private var projects: [Project]
 
     var body: some View {

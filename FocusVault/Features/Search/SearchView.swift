@@ -114,7 +114,7 @@ struct SearchView: View {
             if let t = env.tasks.task(id: hit.id) { path.append(t) }
         case .project:
             let id = hit.id
-            var d = FetchDescriptor<Project>(predicate: #Predicate { $0.id == id }); d.fetchLimit = 1
+            var d = FetchDescriptor<Project>(predicate: ProjectPredicates.id(id)); d.fetchLimit = 1
             if let p = try? env.context.fetch(d).first { path.append(p) }
         case .page, .attachment:
             KnowledgeFeature.open(hit: hit, env: env)

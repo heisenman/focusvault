@@ -85,7 +85,7 @@ final class SearchService {
         isRebuilding = true
         defer { isRebuilding = false }
         var live = Set<UUID>()
-        let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.parent == nil }))) ?? []
+        let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(predicate: TaskPredicates.allRoots))) ?? []
         for (i, t) in tasks.enumerated() {
             self.index(t); live.insert(t.id)
             if i % 200 == 199 { await Task.yield() }

@@ -16,7 +16,7 @@ struct TaskDetailView: View {
     @State private var showTagPicker = false
     @State private var confirmDelete = false
     @FocusState private var focus: Field?
-    @Query(filter: #Predicate<Project> { $0.trashedAt == nil && $0.archivedAt == nil }, sort: \Project.sortKey) private var projects: [Project]
+    @Query(filter: ProjectPredicates.active, sort: \Project.sortKey) private var projects: [Project]
 
     enum Field: Hashable { case title, details, notes, subtask, checklist }
 

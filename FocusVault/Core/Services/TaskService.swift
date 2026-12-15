@@ -24,10 +24,7 @@ final class TaskService {
     func tasks(in quadrant: Quadrant, includeCompleted: Bool = false, project: Project? = nil) -> [TaskItem] {
         let urgent = quadrant.isUrgent, important = quadrant.isImportant
         let descriptor = FetchDescriptor<TaskItem>(
-            predicate: #Predicate {
-                $0.isClassified && $0.isUrgent == urgent && $0.isImportant == important &&
-                    $0.parent == nil && $0.trashedAt == nil && $0.archivedAt == nil
-            },
+            predicate: TaskPredicates.quadrant(urgent: urgent, important: important),
             sortBy: [SortDescriptor(\.sortKey)]
         )
         let all = (try? context.fetch(descriptor)) ?? []
@@ -36,13 +33,13 @@ final class TaskService {
 
     func inboxTasks() -> [TaskItem] {
         let d = FetchDescriptor<TaskItem>(
-            predicate: #Predicate { !$0.isClassified && $0.parent == nil && $0.trashedAt == nil && $0.archivedAt == nil && !$0.isCompleted },
+            predicate: TaskPredicates.inbox,
             sortBy: [SortDescriptor(\.sortKey)])
         return (try? context.fetch(d)) ?? []
     }
 
     func task(id: UUID) -> TaskItem? {
-        var d = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })
+        var d = FetchDescriptor<TaskItem>(predicate: TaskPredicates.id(id))
         d.fetchLimit = 1
         return try? context.fetch(d).first
     }
@@ -194,8 +191,7 @@ final class TaskService {
         guard let next = RecurrenceEngine.next(after: current, anchor: anchor, rule: rule,
                                                completedCount: task.occurrenceIndex, now: .now) else { return nil }
         let key = RecurrenceEngine.occurrenceKey(seriesID: series, date: next, rule: rule)
-        let optionalKey: String? = key
-        var existing = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.occurrenceKey == optionalKey })
+        var existing = FetchDescriptor<TaskItem>(predicate: TaskPredicates.occurrenceKey(key))
         existing.fetchLimit = 1
         if let found = try? context.fetch(existing), !found.isEmpty { return nil }
 
@@ -292,7 +288,7 @@ final class TaskService {
         reminders.cancel(all.flatMap(\.reminders))
         for id in all.map(\.id) {
             search.remove(id: id)
-            let refs = FetchDescriptor<AttachmentRef>(predicate: #Predicate { $0.ownerID == id })
+            let refs = FetchDescriptor<AttachmentRef>(predicate: MiscPredicates.attachmentRefs(owner: id))
             for r in (try? context.fetch(refs)) ?? [] { context.delete(r) }
         }
         context.delete(task)
@@ -324,9 +320,7 @@ final class TaskService {
     /// Re-evaluates the rule for every open classified task (launch, foreground, setting change).
     func applyUrgencyRuleToAll() {
         guard settings.settings.urgencyRule.isEnabled else { return }
-        let d = FetchDescriptor<TaskItem>(predicate: #Predicate {
-            $0.isClassified && !$0.isUrgent && !$0.isCompleted && $0.trashedAt == nil && $0.dueDate != nil
-        })
+        let d = FetchDescriptor<TaskItem>(predicate: TaskPredicates.urgencyCandidates)
         for t in (try? context.fetch(d)) ?? [] { applyUrgencyRule(to: t) }
         save()
     }

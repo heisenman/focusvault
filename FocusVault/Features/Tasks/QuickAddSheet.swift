@@ -33,7 +33,7 @@ struct QuickAddTaskForm: View {
     @State private var project: Project?
     @State private var initialized = false
     @FocusState private var focused: Bool
-    @Query(filter: #Predicate<Project> { $0.trashedAt == nil && $0.archivedAt == nil }, sort: \Project.sortKey) private var projects: [Project]
+    @Query(filter: ProjectPredicates.active, sort: \Project.sortKey) private var projects: [Project]
 
     enum DueChoice: Hashable { case none, today, tomorrow, nextWeek, custom }
 
