@@ -84,11 +84,13 @@ struct CalendarView: View {
 
     private var headerTitle: String {
         switch mode {
-        case .day: selectedDay.formatted(.dateTime.weekday(.wide).month().day())
+        case .day:
+            return selectedDay.formatted(.dateTime.weekday(.wide).month().day())
         case .week:
             let days = weekDays
             return "\(days.first!.formatted(.dateTime.month(.abbreviated).day())) – \(days.last!.formatted(.dateTime.month(.abbreviated).day()))"
-        case .month: selectedDay.formatted(.dateTime.month(.wide).year())
+        case .month:
+            return selectedDay.formatted(.dateTime.month(.wide).year())
         }
     }
 

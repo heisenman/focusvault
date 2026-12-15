@@ -13,11 +13,11 @@ import FocusVaultCore
 @MainActor
 @Observable
 final class SearchService {
-    private let index: SearchIndex?
+    private let searchIndex: SearchIndex?
     private(set) var isRebuilding = false
     private(set) var lastError: String?
 
-    init(index: SearchIndex?) { self.index = index }
+    init(index: SearchIndex?) { self.searchIndex = index }
 
     // MARK: Indexing
 
@@ -61,12 +61,12 @@ final class SearchService {
     }
 
     func remove(id: UUID) {
-        guard let index else { return }
+        guard let index = searchIndex else { return }
         Task { do { try await index.remove(id: id) } catch { self.lastError = error.localizedDescription } }
     }
 
     private func write(_ docs: [SearchDocument]) {
-        guard let index else { return }
+        guard let index = searchIndex else { return }
         Task {
             do { _ = try await index.upsert(docs) }
             catch { self.lastError = error.localizedDescription }
@@ -81,30 +81,30 @@ final class SearchService {
 
     /// Full rebuild in batches, yielding between batches so the UI stays responsive.
     func rebuild(context: ModelContext) async {
-        guard let index, !isRebuilding else { return }
+        guard let store = searchIndex, !isRebuilding else { return }
         isRebuilding = true
         defer { isRebuilding = false }
         var live = Set<UUID>()
         let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.parent == nil }))) ?? []
         for (i, t) in tasks.enumerated() {
-            index(t); live.insert(t.id)
+            self.index(t); live.insert(t.id)
             if i % 200 == 199 { await Task.yield() }
         }
         let pages = (try? context.fetch(FetchDescriptor<Page>())) ?? []
         for (i, p) in pages.enumerated() {
-            index(p); live.insert(p.id)
+            self.index(p); live.insert(p.id)
             if i % 50 == 49 { await Task.yield() }
         }
-        for p in (try? context.fetch(FetchDescriptor<Project>())) ?? [] { index(p); live.insert(p.id) }
+        for p in (try? context.fetch(FetchDescriptor<Project>())) ?? [] { self.index(p); live.insert(p.id) }
         // Attachments keep their previously extracted text unless re-extracted; only filenames are refreshed here.
         for a in (try? context.fetch(FetchDescriptor<Attachment>())) ?? [] { live.insert(a.id) }
-        do { _ = try await index.prune(keeping: live) } catch { lastError = error.localizedDescription }
+        do { _ = try await store.prune(keeping: live) } catch { lastError = error.localizedDescription }
     }
 
     // MARK: Querying
 
     func search(_ query: String, kinds: Set<SearchKind>, includeArchived: Bool) async -> [SearchHit] {
-        guard let index else { return [] }
+        guard let index = searchIndex else { return [] }
         do { return try await index.search(query, kinds: kinds, includeArchived: includeArchived, limit: 100) }
         catch { lastError = error.localizedDescription; return [] }
     }
