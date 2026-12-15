@@ -1,10 +1,11 @@
 import XCTest
 
 /// UI flows. The app is launched with `-uiTesting`, which uses a fresh temporary store.
+@MainActor
 final class MatrixFlowUITests: XCTestCase {
     var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]

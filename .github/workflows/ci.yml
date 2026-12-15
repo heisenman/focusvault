@@ -77,22 +77,30 @@ jobs:
             -resultBundlePath build/UnitTests.xcresult
 
       - name: UI tests
+        id: ui
         # UI tests are new and not yet proven stable on CI runners; failures are reported, not blocking.
         continue-on-error: true
         run: |
+          set -o pipefail
           xcodebuild test-without-building \
             -project FocusVault.xcodeproj -scheme FocusVault \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath build/DerivedData \
             -only-testing:FocusVaultUITests \
-            -resultBundlePath build/UITests.xcresult
+            -resultBundlePath build/UITests.xcresult 2>&1 | tee build/xcodebuild-uitests.log
+
+      - name: Report test outcomes
+        if: always()
+        run: |
+          echo "### Test results" >> "$GITHUB_STEP_SUMMARY"
+          echo "- UI tests outcome: **${{ steps.ui.outcome }}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "UI tests outcome: ${{ steps.ui.outcome }}"
+          grep -hE "Test Case .*(passed|failed)|error: -\[" build/xcodebuild-uitests.log 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload logs and results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-results
-          path: |
-            build/*.log
-            build/*.xcresult
+          path: build/
           if-no-files-found: ignore
