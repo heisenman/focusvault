@@ -6,6 +6,10 @@ hierarchical knowledge base. No accounts, servers, sync, analytics or third-part
 > **Status:** work in progress. See [PROGRESS.md](PROGRESS.md) for what is built, what is not,
 > and build/test status. Don't treat a feature as done unless PROGRESS.md says it is.
 
+## Feedback
+
+Found a bug or have a request? Add a note to the [`feedback/`](feedback/) folder. Instructions are in its README.
+
 ## Build and run
 
 Requirements: a Mac with **Xcode 16 or later**, iOS 18+ simulator or iPhone, and
