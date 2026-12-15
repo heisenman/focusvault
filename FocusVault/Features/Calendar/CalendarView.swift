@@ -8,8 +8,7 @@ import FocusVaultCore
 struct CalendarView: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(SettingsStore.self) private var settings
-    @Query(filter: #Predicate<TaskItem> { $0.parent == nil && $0.trashedAt == nil && $0.archivedAt == nil && $0.dueDate != nil },
-           sort: \TaskItem.dueDate) private var tasks: [TaskItem]
+    @Query(filter: TaskPredicates.liveRootsWithDueDate, sort: \TaskItem.dueDate) private var tasks: [TaskItem]
 
     @State private var mode: Mode = .week
     @State private var selectedDay = Calendar.current.startOfDay(for: .now)

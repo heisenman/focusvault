@@ -56,8 +56,7 @@ struct MatrixView: View {
     @Environment(SettingsStore.self) private var settings
     var project: Project?
 
-    @Query(filter: #Predicate<TaskItem> { $0.parent == nil && $0.trashedAt == nil && $0.archivedAt == nil },
-           sort: \TaskItem.sortKey)
+    @Query(filter: TaskPredicates.liveRoots, sort: \TaskItem.sortKey)
     private var tasks: [TaskItem]
 
     var body: some View {
